@@ -22,20 +22,18 @@ services:
     networks:
       - proxy
       
-  jellyseerr:
-    image: fallenbagel/jellyseerr:latest
-    container_name: jellyseerr
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
     environment:
       - LOG_LEVEL=info
-      - PUID=1000
-      - PGID=1000
       - TZ=${TZ}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.jellyseerr.rule=Host(`jellyseerr.${MYDOMAIN}`)
-      - traefik.http.services.jellyseerr.loadbalancer.server.port=5055
+      - traefik.http.routers.seerr.rule=Host(`seerr.${MYDOMAIN}`)
+      - traefik.http.services.seerr.loadbalancer.server.port=5055
     volumes:
-      - ./jellyseerr/config:/app/config
+      - ./seerr/config:/app/config
     restart: unless-stopped
     networks:
       - proxy
