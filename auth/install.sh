@@ -35,6 +35,7 @@ echo "Getting cli for lldap"
 # https://github.com/Zepmann/lldap-cli?tab=readme-ov-file#requirements
 sudo apt install -y curl jq sed grep coreutils
 
+ORIG_DIR=$(pwd)
 CLONE_DIR=$(mktemp -d)
 git clone https://github.com/Zepmann/lldap-cli.git "$CLONE_DIR/lldap-cli"
 cd "$CLONE_DIR/lldap-cli"
@@ -50,7 +51,7 @@ docker exec lldap ./lldap_set_password -b http://localhost:17170 -u tinyauth -p 
 # Change between lldap_strict_readonly and lldap_password_manager depending on 
 # tinyauth should be able to manage passwords
 ./lldap-cli user group add tinyauth lldap_strict_readonly
-cd /
+cd "$ORIG_DIR"
 rm -rf "$CLONE_DIR"
 
 docker compose down

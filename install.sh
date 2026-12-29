@@ -1,12 +1,5 @@
 #!/bin/bash
 
-# Re-exec inside docker group if not already a member (fresh machines only)
-# IN_DOCKER_GROUP guards against an infinite re-exec loop.
-if [ -z "${IN_DOCKER_GROUP}" ] && ! id -nG | grep -qw docker; then
-    SCRIPT_PATH="$(readlink -f "$0")"
-    IN_DOCKER_GROUP=1 exec sg docker -c "bash \"${SCRIPT_PATH}\""
-fi
-
 set_env ()
 {
     # Setting common environment stuff
@@ -57,5 +50,12 @@ sudo apt update
 install_certbot
 install_docker
 install_general_deps
+
+# Re-exec inside docker group after install_docker added us to it (fresh machines only)
+# IN_DOCKER_GROUP guards against an infinite re-exec loop.
+if [ -z "${IN_DOCKER_GROUP}" ] && ! id -nG | grep -qw docker; then
+    SCRIPT_PATH="$(readlink -f "$0")"
+    IN_DOCKER_GROUP=1 exec sg docker -c "bash \"${SCRIPT_PATH}\""
+fi
 
 set_env

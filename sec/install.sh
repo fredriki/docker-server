@@ -14,7 +14,6 @@ log_level: info
 EOL
 
 mkdir -p ./crowdsec/config ./crowdsec/data
-cp ../common.env ./.env
 
 echo "Starting CrowdSec container..."
 docker compose up -d crowdsec
