@@ -8,8 +8,8 @@ echo MYSQL_HOST=db >> .env
 echo REDIS_HOST=redis >> .env
 echo MYSQL_DATABASE=nextcloud >> .env
 echo MYSQL_USER=nextcloud >> .env
-echo MYSQL_ROOT_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
-echo MYSQL_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
+grep -q "^MYSQL_ROOT_PASSWORD=" .env 2>/dev/null || echo MYSQL_ROOT_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
+grep -q "^MYSQL_PASSWORD=" .env 2>/dev/null || echo MYSQL_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
 
 # Let user choose admin user name and password
 # will also be stored readable in .env
@@ -17,8 +17,8 @@ echo MYSQL_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
 read -p 'Admin user name: ' adm_usr
 read -sp 'Admin password: ' adm_pw
 echo "This can later be found in .env in the cloud folder"
-echo NEXTCLOUD_ADMIN_USER=${adm_usr} >> .env
-echo NEXTCLOUD_ADMIN_PASSWORD=${adm_pw} >> .env
+grep -q "^NEXTCLOUD_ADMIN_USER=" .env 2>/dev/null || echo NEXTCLOUD_ADMIN_USER=${adm_usr} >> .env
+grep -q "^NEXTCLOUD_ADMIN_PASSWORD=" .env 2>/dev/null || echo NEXTCLOUD_ADMIN_PASSWORD=${adm_pw} >> .env
 
 # Starting nextcloud and waiting a while for DB and everything to be set up
 

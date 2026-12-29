@@ -11,6 +11,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.jellyfin.rule=Host(`jellyfin.${MYDOMAIN}`)
+      - traefik.http.routers.jellyfin.middlewares=tinyauth
       - traefik.http.services.jellyfin.loadbalancer.server.port=8096
     volumes:
       - ./jellyfin/library:/config
@@ -31,6 +32,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.seerr.rule=Host(`seerr.${MYDOMAIN}`)
+      - traefik.http.routers.seerr.middlewares=tinyauth
       - traefik.http.services.seerr.loadbalancer.server.port=5055
     volumes:
       - ./seerr/config:/app/config
@@ -48,6 +50,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.radarr.rule=Host(`radarr.${MYDOMAIN}`)
+      - traefik.http.routers.radarr.middlewares=tinyauth
       - traefik.http.services.radarr.loadbalancer.server.port=7878
     volumes:
       - ./radarr/config:/config
@@ -67,6 +70,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.sonarr.rule=Host(`sonarr.${MYDOMAIN}`)
+      - traefik.http.routers.sonarr.middlewares=tinyauth
       - traefik.http.services.sonarr.loadbalancer.server.port=8989
     volumes:
       - ./sonarr/config:/config
@@ -86,6 +90,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.lidarr.rule=Host(`lidarr.${MYDOMAIN}`)
+      - traefik.http.routers.lidarr.middlewares=tinyauth
       - traefik.http.services.lidarr.loadbalancer.server.port=8686
     volumes:
       - ./lidarr/config:/config
@@ -105,6 +110,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.prowlarr.rule=Host(`prowlarr.${MYDOMAIN}`)
+      - traefik.http.routers.prowlarr.middlewares=tinyauth
       - traefik.http.services.prowlarr.loadbalancer.server.port=9696
     volumes:
       - ./prowlarr/config:/config
@@ -123,6 +129,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.${MYDOMAIN}`)
+      - traefik.http.routers.qbittorrent.middlewares=tinyauth
       - traefik.http.services.qbittorrent.loadbalancer.server.port=8080
     volumes:
       - ./qbittorrent/config:/config
@@ -141,6 +148,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.bazarr.rule=Host(`bazarr.${MYDOMAIN}`)
+      - traefik.http.routers.bazarr.middlewares=tinyauth
       - traefik.http.services.bazarr.loadbalancer.server.port=6767
     volumes:
       - ./bazarr/config:/config
@@ -159,7 +167,7 @@ services:
       - PGID=1000
       - TZ=${TZ}
     volumes:
-      - ./flaresolver:/config
+      - ./flaresolverr:/config
     restart: unless-stopped
     networks:
       - proxy

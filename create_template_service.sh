@@ -14,10 +14,11 @@ source common.env
 # Create directory with service name
 mkdir -p "$SERVICE_NAME"
 
+# Copy common.env as .env for compose interpolation
+cp common.env "$SERVICE_NAME/.env"
+
 # Create docker-compose.yml file in the directory
 cat <<EOL > "$SERVICE_NAME/docker-compose.yml"
-version: '3.9'
-
 services:
   $SERVICE_NAME:
     image: $SERVICE_NAME/$SERVICE_NAME

@@ -9,8 +9,8 @@ cert ()
 stop ()
 {
     for d in */ ; do
-        cd ${d} 
-        docker-compose down 
+        cd ${d}
+        docker compose down
         cd ..
     done
 }
@@ -19,8 +19,8 @@ update ()
 {
     for d in */ ; do
         cd ${d}
-        docker-compose pull
-        docker-compose up -d --remove-orphans
+        docker compose pull
+        docker compose up -d --remove-orphans
         cd ..
     done
     docker image prune
@@ -28,14 +28,14 @@ update ()
 
 reset ()
 {
-    stop 
+    stop
     # Removes everything except managed by git, need to run install.sh after this
-    sudo git clean -f -d -x
+    git clean -f -d -x
 }
 
 case "$1" in
     cert) cert;;
+    stop) stop;;
     update) update;;
     reset) reset;;
 esac
-

@@ -1,6 +1,6 @@
 services:
   nextcloud:
-    image: nextcloud
+    image: nextcloud:31
     restart: always
     volumes:
       - ./nextcloud/html:/var/www/html
@@ -22,8 +22,8 @@ services:
       - traefik.http.routers.nextcloud.rule=Host(`nextcloud.${MYDOMAIN}`)
       # Pass the original Host header to the container
       - "traefik.http.services.nextcloud.loadbalancer.passhostheader=true"
-      # Apply middlewares for security headers and compression
-      - "traefik.http.routers.nextcloud.middlewares=nextcloud-redirectregex1,nextcloud-redirectregex2,compresstraefik,nextcloud-securityheaders"
+      # Apply middlewares for security headers, compression, and auth
+      - "traefik.http.routers.nextcloud.middlewares=nextcloud-redirectregex1,nextcloud-redirectregex2,compresstraefik,nextcloud-securityheaders,tinyauth"
       # Define settings for the compression middleware
       - "traefik.http.middlewares.compresstraefik.compress=true"
       # Settings for the first redirect regex middleware
@@ -61,7 +61,7 @@ services:
       - .env
       
   nextcloud-cron:
-    image: nextcloud:latest
+    image: nextcloud:31
     restart: always
     volumes:
       - ./nextcloud/html:/var/www/html
