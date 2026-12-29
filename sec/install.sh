@@ -22,6 +22,9 @@ until docker exec crowdsec cscli lapi status >/dev/null 2>&1; do
     echo -n "."
 done
 
+# Delete any existing bouncer first so re-runs generate a fresh key
+# (the config file above is rewritten with an empty key on every run).
+docker exec crowdsec cscli bouncers delete crowdsec-firewall-bouncer >/dev/null 2>&1 || true
 CROWDSEC_BOUNCER_KEY=$(docker exec crowdsec cscli bouncers add crowdsec-firewall-bouncer | grep -oE '[a-zA-Z0-9+/]{40,}')
 if [ -z "$CROWDSEC_BOUNCER_KEY" ]; then
     echo "ERROR: Failed to generate CrowdSec bouncer API key."

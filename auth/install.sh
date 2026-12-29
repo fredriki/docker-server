@@ -44,13 +44,13 @@ echo "Sleeping 10s to let LLDAP fully start"
 sleep 10
 
 eval $(./lldap-cli -D admin -w "${adm_pw}" login)
-./lldap-cli user add tinyauth "tinyauth@${MYDOMAIN}"
+./lldap-cli user add tinyauth "tinyauth@${MYDOMAIN}" || echo "tinyauth user already exists, continuing"
 # For some reason setting password in command above is not working - doing it the long way below
 docker exec lldap ./lldap_set_password -b http://localhost:17170 -u tinyauth -p "${LLDAP_TINYAUTH_PASSWORD}" --admin-username admin --admin-password "${adm_pw}"
 
 # Change between lldap_strict_readonly and lldap_password_manager depending on 
 # tinyauth should be able to manage passwords
-./lldap-cli user group add tinyauth lldap_strict_readonly
+./lldap-cli user group add tinyauth lldap_strict_readonly || echo "tinyauth already in group, continuing"
 cd "$ORIG_DIR"
 rm -rf "$CLONE_DIR"
 

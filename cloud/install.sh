@@ -4,10 +4,10 @@
 # random passwords
 # will be stored (and possible to be read) in .env
 
-echo MYSQL_HOST=db >> .env
-echo REDIS_HOST=redis >> .env
-echo MYSQL_DATABASE=nextcloud >> .env
-echo MYSQL_USER=nextcloud >> .env
+grep -q "^MYSQL_HOST=" .env 2>/dev/null || echo MYSQL_HOST=db >> .env
+grep -q "^REDIS_HOST=" .env 2>/dev/null || echo REDIS_HOST=redis >> .env
+grep -q "^MYSQL_DATABASE=" .env 2>/dev/null || echo MYSQL_DATABASE=nextcloud >> .env
+grep -q "^MYSQL_USER=" .env 2>/dev/null || echo MYSQL_USER=nextcloud >> .env
 grep -q "^MYSQL_ROOT_PASSWORD=" .env 2>/dev/null || echo MYSQL_ROOT_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
 grep -q "^MYSQL_PASSWORD=" .env 2>/dev/null || echo MYSQL_PASSWORD=$(openssl rand -base64 18 ; echo;) >> .env
 
