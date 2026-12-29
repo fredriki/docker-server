@@ -9,7 +9,6 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.homeassistant.rule=Host(`homeassistant.${MYDOMAIN}`)
-      - traefik.http.routers.homeassistant.middlewares=tinyauth
       - traefik.http.services.homeassistant.loadbalancer.server.port=8123
     volumes:
       - ./homeassistant/data:/config
