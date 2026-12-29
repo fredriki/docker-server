@@ -10,22 +10,41 @@ set_env ()
     # Convert MYDOMAIN into the desired format
     echo BASE_DN="dc=$(echo "$domain" | sed 's/\./,dc=/g')" >> common.env
 
-    # Copy common environment and run containers install.sh if exist
-    for d in */ ; do
-        cd ${d}
-        # Merge common.env into .env without clobbering generated secrets
-        touch .env
-        while IFS='=' read -r key value; do
-            [ -z "$key" ] && continue
-            grep -v "^${key}=" .env > .env.tmp 2>/dev/null || true
-            mv .env.tmp .env
-            echo "${key}=${value}" >> .env
-        done < ../common.env
-        if test -f install.sh; then
-            bash install.sh
-        fi
-        cd ..
+    # Explicit install order instead of alphabetical:
+    # proxy first (creates the shared external "proxy" network that every
+    # other stack joins), then auth, then the apps, and sec last (CrowdSec
+    # reads Traefik and Nextcloud logs, so those must exist first).
+    # Folders not listed are processed afterwards in alphabetical order.
+    INSTALL_ORDER="proxy auth cloud ha media sec"
+
+    for d in ${INSTALL_ORDER} ; do
+        [ -d "${d}" ] || continue
+        install_folder "${d}"
     done
+    for d in */ ; do
+        d=${d%/}
+        case " ${INSTALL_ORDER} " in
+            *" ${d} "*) continue ;;
+        esac
+        install_folder "${d}"
+    done
+}
+
+install_folder ()
+{
+    cd "$1"
+    # Merge common.env into .env without clobbering generated secrets
+    touch .env
+    while IFS='=' read -r key value; do
+        [ -z "$key" ] && continue
+        grep -v "^${key}=" .env > .env.tmp 2>/dev/null || true
+        mv .env.tmp .env
+        echo "${key}=${value}" >> .env
+    done < ../common.env
+    if test -f install.sh; then
+        bash install.sh
+    fi
+    cd ..
 }
 
 install_certbot ()

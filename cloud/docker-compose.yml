@@ -1,6 +1,6 @@
 services:
   nextcloud:
-    image: nextcloud:31
+    image: nextcloud
     restart: always
     volumes:
       - ./nextcloud/html:/var/www/html
@@ -61,7 +61,7 @@ services:
       - .env
       
   nextcloud-cron:
-    image: nextcloud:31
+    image: nextcloud:latest
     restart: always
     volumes:
       - ./nextcloud/html:/var/www/html
