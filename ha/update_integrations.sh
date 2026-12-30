@@ -72,7 +72,10 @@ for entry in "${INTEGRATIONS[@]}"; do
 
   tmp="$TMP_BASE/$name"
   mkdir -p "$tmp/extract"
-  curl -fsSL "$url" -o "$tmp/archive"
+  if ! curl -fsSL "$url" -o "$tmp/archive"; then
+    echo "ERROR: download failed for $name: $url" >&2
+    exit 1
+  fi
 
   if [ "$kind" = "asset" ] && [[ "$asset" == *.zip ]]; then
     unzip -q "$tmp/archive" -d "$tmp/extract"
