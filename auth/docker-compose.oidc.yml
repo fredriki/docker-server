@@ -1,0 +1,12 @@
+services:
+  tinyauth:
+    environment:
+      - TINYAUTH_DATABASE_PATH=/config/tinyauth.db
+      - TINYAUTH_RESOURCES_PATH=/config/resources
+      - TINYAUTH_OIDC_PRIVATEKEYPATH=/config/tinyauth_oidc_key
+      - TINYAUTH_OIDC_PUBLICKEYPATH=/config/tinyauth_oidc_key.pub
+      - TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID=${TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID}
+      - TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET=${TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET}
+      - TINYAUTH_OIDC_CLIENTS_IMMICH_NAME=Immich
+      - TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTEDREDIRECTURIS=https://immich.${MYDOMAIN}/auth/login,https://immich.${MYDOMAIN}/user-settings,app.immich:///oauth-callback,https://immich.${MYDOMAIN}/api/oauth/mobile-redirect
+      - TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTED=true
