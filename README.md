@@ -31,9 +31,10 @@ Helper script for fixing certs, starting/stopping/updating all the containers.
 To ease creating new services.
 
 #### ha/update_integrations.sh
-Downloads the latest HACS and Panasonic Comfort Cloud custom components into
-Home Assistant's `custom_components`. Re-run to update; extend the
-`INTEGRATIONS` list in the script to add more.
+Downloads the latest Panasonic Comfort Cloud custom component into Home
+Assistant's `custom_components`. Re-run to update; extend the `INTEGRATIONS`
+list in the script to add more. HACS is built into Home Assistant 2026.11+
+as the Marketplace, so it is not downloaded.
 
 ### Proxy
 Traefik as reverse-proxy and a docker-socket proxy.
