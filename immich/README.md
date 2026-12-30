@@ -115,8 +115,6 @@ The **whole Nextcloud data dir** is mounted read-only at `/nextcloud`:
   should point at the specific `files/Photos` subfolder, never the data root.
 - Override the host path with `NEXTCLOUD_DATA_LOCATION` in `immich/.env` if your data
   dir lives elsewhere.
-- Upgrading from the earlier single-folder mount: `NEXTCLOUD_PHOTOS_LOCATION` is no
-  longer used — remove it from `immich/.env`; the whole data dir is mounted instead.
 
 Setup in Immich: **Administration → External Libraries → Create Library**,
 choose the **owner**, and use import path **`/nextcloud/<nextcloud-username>/files/Photos`**.
