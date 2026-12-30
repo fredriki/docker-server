@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-mkdir -p ./data/library ./data/postgres ./data/empty-photos ./cache ./ml-model-cache ./redis
+mkdir -p ./data/library ./data/postgres ./cache ./ml-model-cache ./redis
 
 # Containers run as 1000:1000 (rootless); host dirs must be owned by that user
 sudo chown -R 1000:1000 ./data ./cache ./ml-model-cache ./redis
@@ -14,18 +14,9 @@ grep -q "^IMMICH_VERSION=" .env 2>/dev/null || echo IMMICH_VERSION=v4 >> .env
 grep -q "^UPLOAD_LOCATION=" .env 2>/dev/null || echo UPLOAD_LOCATION=./data/library >> .env
 grep -q "^DB_DATA_LOCATION=" .env 2>/dev/null || echo DB_DATA_LOCATION=./data/postgres >> .env
 
-# Optional: index one Nextcloud user's Photos folder (mounted read-only at /nextcloud).
-# Until this is set, the mount points at an empty directory (least privilege).
-if ! grep -q "^NEXTCLOUD_PHOTOS_LOCATION=" .env 2>/dev/null; then
-    read -p 'Nextcloud username whose Photos folder Immich should index (empty to skip): ' nc_user
-    if [ -n "$nc_user" ]; then
-        echo "NEXTCLOUD_PHOTOS_LOCATION=./../cloud/nextcloud/data/${nc_user}/files/Photos" >> .env
-    else
-        # Record the skip so re-runs don't prompt again; empty value still
-        # resolves to the empty-photos default in docker-compose.yml.
-        echo "NEXTCLOUD_PHOTOS_LOCATION=" >> .env
-    fi
-fi
+# The whole Nextcloud data dir is mounted read-only at /nextcloud so the
+# Immich admin can map each user's folder. Override the host path with
+# NEXTCLOUD_DATA_LOCATION in .env if it lives elsewhere.
 
 echo "Starting Immich..."
 docker compose up -d

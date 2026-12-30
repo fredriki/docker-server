@@ -14,9 +14,9 @@ services:
       - ${UPLOAD_LOCATION:-./data/library}:/data
       - ./cache:/cache
       - /etc/localtime:/etc/localtime:ro
-      # One user's Nextcloud Photos folder, read-only (see README.md).
-      # Defaults to an empty dir until NEXTCLOUD_PHOTOS_LOCATION is set.
-      - ${NEXTCLOUD_PHOTOS_LOCATION:-./data/empty-photos}:/nextcloud:ro
+      # Whole Nextcloud data dir, read-only; the Immich admin maps each
+      # user's folder to an Immich user via external libraries (see README.md).
+      - ${NEXTCLOUD_DATA_LOCATION:-./../cloud/nextcloud/data}:/nextcloud:ro
     env_file:
       - .env
     labels:
