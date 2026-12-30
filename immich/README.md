@@ -111,10 +111,12 @@ The **whole Nextcloud data dir** is mounted read-only at `/nextcloud`:
 - This is a deliberate multi-user choice: the Immich admin maps **each user's folder to
   each Immich user** via separate external libraries (see above). Everything under
   `cloud/nextcloud/data` is visible inside `immich-server` (group-33 read), including
-  other users' folders, trash and versions — so import paths should point at the
-  specific `files/Photos` subfolder, never the data root.
+  other users' folders, trash, versions, the instance log and app data — so import paths
+  should point at the specific `files/Photos` subfolder, never the data root.
 - Override the host path with `NEXTCLOUD_DATA_LOCATION` in `immich/.env` if your data
   dir lives elsewhere.
+- Upgrading from the earlier single-folder mount: `NEXTCLOUD_PHOTOS_LOCATION` is no
+  longer used — remove it from `immich/.env`; the whole data dir is mounted instead.
 
 Setup in Immich: **Administration → External Libraries → Create Library**,
 choose the **owner**, and use import path **`/nextcloud/<nextcloud-username>/files/Photos`**.
@@ -133,7 +135,7 @@ owned `33:33` with group-read permissions (`0640` files, `0750`/`0770` dirs). Ro
   **group-33 readable** (`r`).
 - Verify from the host: `namei -l cloud/nextcloud/data/<user>/files/Photos`
 - Verify from the container: `docker exec immich_server ls /nextcloud` lists all user
-  folders; `docker exec immich_server ls /nextcloud/<user>/files/Photos` must show photos
+  folders; `docker exec immich_server ls /nextcloud/<user>/files/Photos` must show photos.
 
 If your permissions differ, the alternative is host ACLs instead of group membership:
 
