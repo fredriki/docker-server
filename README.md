@@ -30,6 +30,11 @@ Helper script for fixing certs, starting/stopping/updating all the containers.
 #### create_template_service.sh
 To ease creating new services.
 
+#### ha/update_integrations.sh
+Downloads the latest HACS and Panasonic Comfort Cloud custom components into
+Home Assistant's `custom_components`. Re-run to update; extend the
+`INTEGRATIONS` list in the script to add more.
+
 ### Proxy
 Traefik as reverse-proxy and a docker-socket proxy.
 
