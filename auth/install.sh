@@ -51,6 +51,21 @@ docker exec lldap ./lldap_set_password -b http://localhost:17170 -u tinyauth -p 
 # Change between lldap_strict_readonly and lldap_password_manager depending on 
 # tinyauth should be able to manage passwords
 ./lldap-cli user group add tinyauth lldap_strict_readonly || echo "tinyauth already in group, continuing"
+
+groups="$(./lldap-cli group list)"
+for group in homeassistant_user homeassistant_admin homeassistant_local; do
+    if ! grep -qE "[[:space:]]${group}[[:space:]]*$" <<< "$groups"; then
+        ./lldap-cli group add "$group"
+    fi
+done
+
+admin_groups="$(./lldap-cli user group list admin)"
+for group in homeassistant_user homeassistant_admin; do
+    if ! grep -qE "^${group}[[:space:]]*$" <<< "$admin_groups"; then
+        ./lldap-cli user group add admin "$group"
+    fi
+done
+
 cd "$ORIG_DIR"
 rm -rf "$CLONE_DIR"
 
