@@ -20,6 +20,10 @@ if ! grep -q "^NEXTCLOUD_PHOTOS_LOCATION=" .env 2>/dev/null; then
     read -p 'Nextcloud username whose Photos folder Immich should index (empty to skip): ' nc_user
     if [ -n "$nc_user" ]; then
         echo "NEXTCLOUD_PHOTOS_LOCATION=./../cloud/nextcloud/data/${nc_user}/files/Photos" >> .env
+    else
+        # Record the skip so re-runs don't prompt again; empty value still
+        # resolves to the empty-photos default in docker-compose.yml.
+        echo "NEXTCLOUD_PHOTOS_LOCATION=" >> .env
     fi
 fi
 

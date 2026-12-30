@@ -10,6 +10,9 @@ group-readable files — see [Photos from Nextcloud](#photos-from-nextcloud-exte
 Images are pinned to a **major version** via `IMMICH_VERSION` (default `v4`, set in `.env` by `install.sh`).
 Database migrations are one-way: read the [release notes](https://github.com/immich-app/immich/releases)
 before changing `IMMICH_VERSION` or the Postgres image, and back up the database first.
+Note that the Postgres/VectorChord image is pinned **exactly** and does not float with the major
+tag: a minor v4.x release can still require a newer database image, so check the release notes
+on every update, not just major ones.
 The first scan (face recognition / smart search) is CPU-heavy; optional hardware acceleration
 is available via image tags (`-cuda`, `-rocm`, `-openvino`, `-armnn`, `-rknn`).
 
@@ -34,22 +37,38 @@ is available via image tags (`-cuda`, `-rocm`, `-openvino`, `-armnn`, `-rknn`).
 Immich has no native LDAP support; it authenticates via OAuth/OIDC. tinyauth (v5.1+) is an
 OpenID Certified provider backed by LLDAP, so your LLDAP users can log in without any extra
 identity server. This is **not** forward-auth, so the Immich mobile app works.
+Env var names below were verified against tinyauth's `.env.example` and `OIDCClientConfig`;
+list values are comma-separated (paerser's default slice separator).
 
 1. Start the auth stack: `cd auth && docker compose up -d`
-2. Create an OIDC client and save the printed credentials:
+2. Generate an OIDC **signing keypair** (RS256, Immich's default algorithm). tinyauth has no
+   key-generation command — keys are provided as files. `./tinyauth` is mounted at `/config`
+   in the tinyauth container and is gitignored:
+   ```bash
+   cd auth
+   mkdir -p tinyauth
+   openssl genpkey -algorithm RSA -out tinyauth/tinyauth_oidc_key -pkeyopt rsa_keygen_bits:2048
+   openssl rsa -in tinyauth/tinyauth_oidc_key -pubout -out tinyauth/tinyauth_oidc_key.pub
+   chmod 600 tinyauth/tinyauth_oidc_key
+   ```
+3. Create an OIDC client and save the printed credentials:
    ```bash
    docker exec tinyauth tinyauth oidc create immich
    ```
-3. Add the client to `auth/.env` (replace `<domain>` with your `MYDOMAIN`):
+4. Add the key paths and client to `auth/.env` (replace `<domain>` with your `MYDOMAIN`):
    ```bash
-   TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID=<client-id-from-step-2>
-   TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET=<client-secret-from-step-2>
+   TINYAUTH_OIDC_PRIVATEKEYPATH=/config/tinyauth_oidc_key
+   TINYAUTH_OIDC_PUBLICKEYPATH=/config/tinyauth_oidc_key.pub
+   TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID=<client-id-from-step-3>
+   TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET=<client-secret-from-step-3>
    TINYAUTH_OIDC_CLIENTS_IMMICH_NAME=Immich
    TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTEDREDIRECTURIS=https://immich.<domain>/auth/login,https://immich.<domain>/user-settings,app.immich:///oauth-callback
    TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTED=true
    ```
-4. Add the matching entries to the tinyauth service `environment:` in `auth/docker-compose.yml`:
+5. Add the matching entries to the tinyauth service `environment:` in `auth/docker-compose.yml`:
    ```yaml
+   - TINYAUTH_OIDC_PRIVATEKEYPATH=${TINYAUTH_OIDC_PRIVATEKEYPATH}
+   - TINYAUTH_OIDC_PUBLICKEYPATH=${TINYAUTH_OIDC_PUBLICKEYPATH}
    - TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID=${TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID}
    - TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET=${TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET}
    - TINYAUTH_OIDC_CLIENTS_IMMICH_NAME=${TINYAUTH_OIDC_CLIENTS_IMMICH_NAME}
@@ -60,12 +79,14 @@ identity server. This is **not** forward-auth, so the Immich mobile app works.
    - If mobile app login fails, replace `app.immich:///oauth-callback` with
      `https://immich.<domain>/api/oauth/mobile-redirect` and set Immich's
      **Mobile Redirect URI Override** (admin settings) to the same URL.
-   - tinyauth config changes often between releases; verify the exact env names against
-     https://tinyauth.app/docs if the above does not work.
-5. In Immich: **Administration → Settings → OAuth**:
+   - tinyauth config changes often between releases; verify the exact env names and key
+     format against https://tinyauth.app/docs if the above does not work.
+6. In Immich: **Administration → Settings → OAuth**:
    - **Enabled**: on
-   - **Issuer URL**: `https://tinyauth.<domain>` (must serve `/.well-known/openid-configuration`)
-   - **Client ID / Client Secret**: from step 2
+   - **Issuer URL**: `https://tinyauth.<domain>` — this matches tinyauth's existing
+     `TINYAUTH_APPURL`, which tinyauth uses as its OIDC issuer (serves
+     `/.well-known/openid-configuration`)
+   - **Client ID / Client Secret**: from step 3
    - **Scope**: `openid email profile`
    - **Auto Register**: on — the first LLDAP login creates the Immich user
    - **Button Text**: e.g. `Login with LLDAP`
@@ -74,7 +95,7 @@ identity server. This is **not** forward-auth, so the Immich mobile app works.
      If your router has no NAT loopback, `https://tinyauth.<domain>` is unreachable from
      inside your network — use split-horizon DNS (internal record pointing at your
      reverse proxy) or the login will fail after the redirect.
-6. The **first registered Immich user becomes admin** — make sure your own account is first.
+7. The **first registered Immich user becomes admin** — make sure your own account is first.
    Keep a local admin account as break-glass in case OIDC is misconfigured.
 
 ## Photos from Nextcloud (external library)
@@ -87,6 +108,8 @@ Only **one user's Photos folder** is mounted, read-only, at `/nextcloud`:
 
 - `install.sh` asks for the Nextcloud username and sets
   `NEXTCLOUD_PHOTOS_LOCATION=./../cloud/nextcloud/data/<user>/files/Photos` in `immich/.env`.
+  Skipping the prompt records an empty value (no re-prompt on re-runs); set the variable
+  in `immich/.env` later if you change your mind.
 - Until that variable is set, the mount points at `./data/empty-photos` — an **empty
   directory**, so nothing of Nextcloud is visible by default (least privilege).
 - To index more users later, add more mounts (e.g. `/nextcloud-bob`) and one library each.

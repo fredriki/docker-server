@@ -36,6 +36,10 @@ services:
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
       - --entrypoints.websecure.address=:443
+      # Immich docs: default readTimeout is 60s (Traefik v3.1 default), which
+      # aborts large photo/video uploads with error 499. Raise for websecure.
+      - --entrypoints.websecure.transport.respondingtimeouts.readtimeout=600s
+      - --entrypoints.websecure.transport.respondingtimeouts.idletimeout=600s
       - --entrypoints.websecure.http.tls=true
       - --entrypoints.websecure.asDefault=true 
     labels:
