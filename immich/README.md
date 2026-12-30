@@ -22,15 +22,17 @@ is available via image tags (`-cuda`, `-rocm`, `-openvino`, `-armnn`, `-rknn`).
   and its **import path**. Every asset in that library belongs to that owner and appears in
   their timeline.
 - Mapping Nextcloud users to Immich users is therefore **manual, one library per person**:
-  a library owned by Alice with import path `/nextcloud` (Alice's Photos folder), another
-  owned by Bob with his own mount. Usernames do not need to match; the admin makes the
-  association at creation time. There is no automatic sync of Nextcloud users or shares.
+  a library owned by Alice with import path `/nextcloud/alice/files/Photos`, another owned
+  by Bob with `/nextcloud/bob/files/Photos`. Usernames do not need to match; the admin
+  makes the association at creation time. There is no automatic sync of Nextcloud users
+  or shares.
 - Immich reads files **directly from disk** — no WebDAV, no Nextcloud login. Nextcloud's
   sharing and access controls are **bypassed**; the mount scope is the only boundary.
 - Other Immich users see these photos only if the owner shares an album containing them.
 - Only Immich **admins** can create external libraries; regular users cannot add import
-  paths or browse the mount. Note that an admin can point a library at any path in the
-  container, which is why the mount is scoped to a single Photos folder (below).
+  paths or browse the mount. An admin can point a library at any path in the container;
+  the whole Nextcloud data dir is mounted read-only so every user's folder can be mapped
+  (deliberate multi-user choice, see below).
 
 ## Log in with LLDAP users (tinyauth OIDC)
 
@@ -100,24 +102,24 @@ list values are comma-separated (paerser's default slice separator).
 
 ## Photos from Nextcloud (external library)
 
-Only **one user's Photos folder** is mounted, read-only, at `/nextcloud`:
+The **whole Nextcloud data dir** is mounted read-only at `/nextcloud`:
 
 ```yaml
-- ${NEXTCLOUD_PHOTOS_LOCATION:-./data/empty-photos}:/nextcloud:ro
+- ${NEXTCLOUD_DATA_LOCATION:-./../cloud/nextcloud/data}:/nextcloud:ro
 ```
 
-- `install.sh` asks for the Nextcloud username and sets
-  `NEXTCLOUD_PHOTOS_LOCATION=./../cloud/nextcloud/data/<user>/files/Photos` in `immich/.env`.
-  Skipping the prompt records an empty value (no re-prompt on re-runs); set the variable
-  in `immich/.env` later if you change your mind.
-- Until that variable is set, the mount points at `./data/empty-photos` — an **empty
-  directory**, so nothing of Nextcloud is visible by default (least privilege).
-- To index more users later, add more mounts (e.g. `/nextcloud-bob`) and one library each.
+- This is a deliberate multi-user choice: the Immich admin maps **each user's folder to
+  each Immich user** via separate external libraries (see above). Everything under
+  `cloud/nextcloud/data` is visible inside `immich-server` (group-33 read), including
+  other users' folders, trash and versions — so import paths should point at the
+  specific `files/Photos` subfolder, never the data root.
+- Override the host path with `NEXTCLOUD_DATA_LOCATION` in `immich/.env` if your data
+  dir lives elsewhere.
 
 Setup in Immich: **Administration → External Libraries → Create Library**,
-choose the **owner**, and use import path **`/nextcloud`** (which is the host's
-`.../files/Photos` folder). Scan via **Scan All Libraries** or wait for the periodic scan;
-newly synced photos appear on the next scan.
+choose the **owner**, and use import path **`/nextcloud/<nextcloud-username>/files/Photos`**.
+Create one library per user. Scan via **Scan All Libraries** or wait for the periodic
+scan; newly synced photos appear on the next scan.
 
 ### Permissions (www-data)
 
@@ -126,10 +128,12 @@ owned `33:33` with group-read permissions (`0640` files, `0750`/`0770` dirs). Ro
 (UID 1000) could not read those on its own — that is why `immich-server` joins **group 33**
 (`group_add`). Requirements:
 
-- Every parent directory from `cloud/nextcloud/data` down to `Photos` must be
-  **group-33 traversable** (`x`), and the files **group-33 readable** (`r`).
+- For **each user being indexed**, every parent directory from `cloud/nextcloud/data`
+  down to their `Photos` folder must be **group-33 traversable** (`x`), and the files
+  **group-33 readable** (`r`).
 - Verify from the host: `namei -l cloud/nextcloud/data/<user>/files/Photos`
-- Verify from the container: `docker exec immich_server ls /nextcloud`
+- Verify from the container: `docker exec immich_server ls /nextcloud` lists all user
+  folders; `docker exec immich_server ls /nextcloud/<user>/files/Photos` must show photos
 
 If your permissions differ, the alternative is host ACLs instead of group membership:
 
@@ -145,6 +149,8 @@ sudo setfacl -R -d -m u:1000:rX cloud/nextcloud/data/<user>/files/Photos   # def
   descriptions) live in Immich's database.
 - Deleting a photo in Nextcloud removes it from Immich on the next scan.
 - An unreadable directory silently results in an empty scan.
+- The whole data dir is visible to `immich-server` and its admin (accepted trade-off for
+  multi-user mapping); choose import paths carefully to exclude trash and versions.
 - Per Immich's docs, do not use external libraries as the only copy of your photos —
   Nextcloud (and your backups) remain the source of truth.
 - Host-level note: anyone with Docker control on the host can mount any host path into a
