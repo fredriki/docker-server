@@ -19,14 +19,14 @@ set_env ()
 
     for d in ${INSTALL_ORDER} ; do
         [ -d "${d}" ] || continue
-        install_folder "${d}"
+        install_folder "${d}" || return
     done
     for d in */ ; do
         d=${d%/}
         case " ${INSTALL_ORDER} " in
             *" ${d} "*) continue ;;
         esac
-        install_folder "${d}"
+        install_folder "${d}" || return
     done
 }
 
@@ -42,7 +42,7 @@ install_folder ()
         echo "${key}=${value}" >> .env
     done < ../common.env
     if test -f install.sh; then
-        bash install.sh
+        bash install.sh || return
     fi
     cd ..
 }

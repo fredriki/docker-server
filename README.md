@@ -63,3 +63,9 @@ Important to differantiate services and container/images implementing them.
 
 For example, wiki is the service, wikmd is the image implementing the service.
 Folder is therefore named wiki, but wikmd data is in folder named wikmd.
+
+## Licensing
+
+This version and subsequent versions of the repository are licensed under [GNU GPL v3](LICENSE). Earlier releases remain available under the [MIT license](LICENSES/MIT.txt); rights already granted under MIT are not revoked.
+
+Third-party components and contributions retain their original licenses and copyright notices. The vendored LLDAP Home Assistant auth script is GPLv3; see [ha/vendor/README.md](ha/vendor/README.md) and [ha/vendor/LICENSE-lldap.txt](ha/vendor/LICENSE-lldap.txt).
