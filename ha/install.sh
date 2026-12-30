@@ -3,8 +3,7 @@ set -e
 
 mkdir -p ./homeassistant/data
 
-curl -fsSL https://raw.githubusercontent.com/lldap/lldap/main/example_configs/lldap-ha-auth.sh \
-  -o ./homeassistant/data/lldap-ha-auth.sh
+cp ./vendor/lldap-ha-auth.sh ./homeassistant/data/lldap-ha-auth.sh
 chmod +x ./homeassistant/data/lldap-ha-auth.sh
 
 CONFIG=./homeassistant/data/configuration.yaml
