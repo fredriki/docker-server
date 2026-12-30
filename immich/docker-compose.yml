@@ -1,0 +1,89 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-v4}
+    container_name: immich_server
+    user: '1000:1000'
+    group_add:
+      # www-data (33): read Nextcloud's group-readable files via group perms
+      - '33'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    volumes:
+      - ${UPLOAD_LOCATION:-./data/library}:/data
+      - ./cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+      # One user's Nextcloud Photos folder, read-only (see README.md).
+      # Defaults to an empty dir until NEXTCLOUD_PHOTOS_LOCATION is set.
+      - ${NEXTCLOUD_PHOTOS_LOCATION:-./data/empty-photos}:/nextcloud:ro
+    env_file:
+      - .env
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.immich.rule=Host(`immich.${MYDOMAIN}`)
+      - traefik.http.services.immich.loadbalancer.server.port=2283
+    networks:
+      - proxy
+      - backend
+    depends_on:
+      - redis
+      - database
+    restart: unless-stopped
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-v4}
+    container_name: immich_machine_learning
+    user: '1000:1000'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    volumes:
+      - ./ml-model-cache:/cache
+    env_file:
+      - .env
+    networks:
+      - backend
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+    container_name: immich_redis
+    user: '1000:1000'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    volumes:
+      - ./redis:/data
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    networks:
+      - backend
+    restart: unless-stopped
+
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich_postgres
+    user: '1000:1000'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME:-immich}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-immich}
+      POSTGRES_INITDB_ARGS: '--data-checksums'
+    volumes:
+      - ${DB_DATA_LOCATION:-./data/postgres}:/var/lib/postgresql
+    shm_size: 128mb
+    networks:
+      - backend
+    restart: unless-stopped
+
+networks:
+  proxy:
+    external: true
+  backend:

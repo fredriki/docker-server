@@ -8,4 +8,10 @@ cloud/nextcloud/
 
 auth/lldap/
 auth/lldap-cli/
+auth/tinyauth/
+
+immich/data/
+immich/cache/
+immich/ml-model-cache/
+immich/redis/
 
