@@ -37,68 +37,57 @@ is available via image tags (`-cuda`, `-rocm`, `-openvino`, `-armnn`, `-rknn`).
 ## Log in with LLDAP users (tinyauth OIDC)
 
 Immich has no native LDAP support; it authenticates via OAuth/OIDC. tinyauth (v5.1+) is an
-OpenID Certified provider backed by LLDAP, so your LLDAP users can log in without any extra
-identity server. This is **not** forward-auth, so the Immich mobile app works.
-Env var names below were verified against tinyauth's `.env.example` and `OIDCClientConfig`;
-list values are comma-separated (paerser's default slice separator).
+OpenID Certified provider backed by LLDAP, so LLDAP users can log in without another identity
+server. This is **not** forward-auth, so the Immich mobile app works.
 
-1. Start the auth stack: `cd auth && docker compose up -d`
-2. Generate an OIDC **signing keypair** (RS256, Immich's default algorithm). tinyauth has no
-   key-generation command — keys are provided as files. `./tinyauth` is mounted at `/config`
-   in the tinyauth container and is gitignored:
-   ```bash
-   cd auth
-   mkdir -p tinyauth
-   openssl genpkey -algorithm RSA -out tinyauth/tinyauth_oidc_key -pkeyopt rsa_keygen_bits:2048
-   openssl rsa -in tinyauth/tinyauth_oidc_key -pubout -out tinyauth/tinyauth_oidc_key.pub
-   chmod 600 tinyauth/tinyauth_oidc_key
-   ```
-3. Create an OIDC client and save the printed credentials:
-   ```bash
-   docker exec tinyauth tinyauth oidc create immich
-   ```
-4. Add the key paths and client to `auth/.env` (replace `<domain>` with your `MYDOMAIN`):
-   ```bash
-   TINYAUTH_OIDC_PRIVATEKEYPATH=/config/tinyauth_oidc_key
-   TINYAUTH_OIDC_PUBLICKEYPATH=/config/tinyauth_oidc_key.pub
-   TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID=<client-id-from-step-3>
-   TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET=<client-secret-from-step-3>
-   TINYAUTH_OIDC_CLIENTS_IMMICH_NAME=Immich
-   TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTEDREDIRECTURIS=https://immich.<domain>/auth/login,https://immich.<domain>/user-settings,app.immich:///oauth-callback
-   TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTED=true
-   ```
-5. Add the matching entries to the tinyauth service `environment:` in `auth/docker-compose.yml`:
-   ```yaml
-   - TINYAUTH_OIDC_PRIVATEKEYPATH=${TINYAUTH_OIDC_PRIVATEKEYPATH}
-   - TINYAUTH_OIDC_PUBLICKEYPATH=${TINYAUTH_OIDC_PUBLICKEYPATH}
-   - TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID=${TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTID}
-   - TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET=${TINYAUTH_OIDC_CLIENTS_IMMICH_CLIENTSECRET}
-   - TINYAUTH_OIDC_CLIENTS_IMMICH_NAME=${TINYAUTH_OIDC_CLIENTS_IMMICH_NAME}
-   - TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTEDREDIRECTURIS=${TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTEDREDIRECTURIS}
-   - TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTED=${TINYAUTH_OIDC_CLIENTS_IMMICH_TRUSTED}
-   ```
-   Then `docker compose up -d tinyauth` from `auth/`.
-   - If mobile app login fails, replace `app.immich:///oauth-callback` with
-     `https://immich.<domain>/api/oauth/mobile-redirect` and set Immich's
-     **Mobile Redirect URI Override** (admin settings) to the same URL.
-   - tinyauth config changes often between releases; verify the exact env names and key
-     format against https://tinyauth.app/docs if the above does not work.
-6. In Immich: **Administration → Settings → OAuth**:
-   - **Enabled**: on
-   - **Issuer URL**: `https://tinyauth.<domain>` — this matches tinyauth's existing
-     `TINYAUTH_APPURL`, which tinyauth uses as its OIDC issuer (serves
-     `/.well-known/openid-configuration`)
-   - **Client ID / Client Secret**: from step 3
-   - **Scope**: `openid email profile`
-   - **Auto Register**: on — the first LLDAP login creates the Immich user
-   - **Button Text**: e.g. `Login with LLDAP`
-   - **Auto Launch**: optional, skips the Immich login page
-   - **Hairpin NAT**: Immich's server exchanges tokens with the issuer URL *server-side*.
-     If your router has no NAT loopback, `https://tinyauth.<domain>` is unreachable from
-     inside your network — use split-horizon DNS (internal record pointing at your
-     reverse proxy) or the login will fail after the redirect.
-7. The **first registered Immich user becomes admin** — make sure your own account is first.
-   Keep a local admin account as break-glass in case OIDC is misconfigured.
+### Automated setup
+
+Prerequisites:
+
+- The auth stack is configured and Immich is running.
+- You have created the first **local** Immich admin. Keep this account as a break-glass login.
+- `https://tinyauth.<domain>` and `https://immich.<domain>` resolve to your reverse proxy.
+
+Then run:
+
+```bash
+cd immich
+bash oidc-install.sh
+```
+
+No manual Compose edits are needed. The script:
+
+- Generates a PKCS#1 RSA signing keypair only when absent and reuses it on later runs.
+- Creates the Immich OIDC client only when credentials are absent, then reuses the same client
+  ID and secret. It never prints the secret.
+- Stores keys, the tinyauth database, and resources under gitignored `auth/tinyauth/`, mounted as
+  `/config` in the container.
+- Appends the tracked `auth/docker-compose.oidc.yml` override to `COMPOSE_FILE` in gitignored
+  `auth/.env`, preserving any existing entries. Normal `docker compose` commands and `manage.sh`
+  therefore include the override automatically.
+- Checks OIDC discovery **from `immich_server`**, writes the OAuth settings to gitignored
+  `immich/.env`, and recreates tinyauth and the Immich server.
+
+Rerunning `bash oidc-install.sh` is safe: keys and client credentials are reused, and existing
+environment entries or `COMPOSE_FILE` entries are not duplicated.
+
+### Configuration and recovery
+
+- Immich already loads `immich/.env`. Environment-backed OAuth properties are **locked in the web
+  UI**. To change them, edit that file and recreate the server with
+  `docker compose up -d --force-recreate immich-server` from `immich/`, or rerun the installer.
+- Back up `auth/.env` and `auth/tinyauth/` securely (use `sudo` for the UID-1000 key files).
+  Changing the client ID changes tinyauth's OIDC `sub` for users, and losing the signing keys
+  invalidates existing tokens.
+- Auto Register creates later OIDC users as normal Immich users, not administrators. Promote a user
+  through the local admin if needed; local password login remains enabled.
+- The installer tests server-side issuer discovery. If it fails, check `docker logs tinyauth` and
+  configure split-horizon DNS or hairpin NAT so `immich_server` can reach
+  `https://tinyauth.<domain>`, then rerun it. Browser clients must be able to resolve that name too.
+- Web, user-settings, mobile custom-scheme, and HTTPS mobile redirect callbacks are trusted by the
+  override. Normally no extra mobile-app configuration is needed.
+- If you previously added manual `TINYAUTH_OIDC_*` entries to `auth/docker-compose.yml`, remove them
+  in favor of the versioned override; the installer warns when it detects them.
 
 ## Photos from Nextcloud (external library)
 

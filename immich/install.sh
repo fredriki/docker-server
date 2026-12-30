@@ -21,6 +21,6 @@ grep -q "^DB_DATA_LOCATION=" .env 2>/dev/null || echo DB_DATA_LOCATION=./data/po
 echo "Starting Immich..."
 docker compose up -d
 
-echo "Immich is starting. Manual steps remain: see README.md"
-echo "- Log in with LLDAP users via tinyauth OIDC"
+echo "Immich is starting. Next steps: see README.md"
+echo "- Create the first local admin, then run 'bash oidc-install.sh' for LLDAP login"
 echo "- Add Nextcloud photos as an external library"
