@@ -5,7 +5,7 @@ services:
     environment:
       TZ: ${TZ}
       LAPI_LISTEN_ADDR: 0.0.0.0
-      TRUSTED_IPS: 172.19.0.1
+      TRUSTED_IPS: ${CROWDSEC_TRUSTED_IPS:-172.17.0.1}
       COLLECTIONS: >-
         crowdsecurity/traefik
         crowdsecurity/http-cve
@@ -23,7 +23,7 @@ services:
       - ${SSH_LOGS_DIR:-/var/log/auth.log}:/var/log/auth.log:ro
       - ${NEXTCLOUD_LOGS_DIR:-./../cloud/nextcloud/data}:/var/log/nextcloud:ro
     ports:
-      - "8080:8080"  # Expose LAPI to host
+      - "127.0.0.1:8080:8080"  # Expose LAPI to host loopback only
     
   suricata:
     image: jasonish/suricata:latest
@@ -42,7 +42,7 @@ services:
     restart: unless-stopped
     command: >
       -i ${MONITOR_IFACE:-enp4s0}
-      -i br-9804c3bd501c
+      -i ${MONITOR_DOCKER_IFACE:-docker0}
 
 volumes:
   # Allocates a maximum of 50 Megabytes in host system memory

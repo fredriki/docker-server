@@ -12,11 +12,13 @@ services:
       - LLDAP_LDAP_USER_PASS=${LLDAP_LDAP_USER_PASS}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.ldap.rule=Host(`lldap.${MYDOMAIN}`)
-      - traefik.http.services.labels.loadbalancer.server.port=17170
+      - traefik.http.routers.lldap.rule=Host(`lldap.${MYDOMAIN}`)
+      - traefik.http.routers.lldap.middlewares=tinyauth
+      - traefik.http.services.lldap.loadbalancer.server.port=17170
     networks:
       - proxy
       - auth
+    restart: unless-stopped
 
   tinyauth:
     image: ghcr.io/tinyauthapp/tinyauth:latest
