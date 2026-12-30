@@ -11,4 +11,6 @@ auth/lldap-cli/
 
 immich/data/
 immich/cache/
+immich/ml-model-cache/
+immich/redis/
 
