@@ -36,6 +36,10 @@ Traefik as reverse-proxy and a docker-socket proxy.
 ### Auth
 LLDAP combined with Tinyauth. Use with traefik middleware.
 
+### Immich
+Photo library with LLDAP login (via tinyauth OIDC) and Nextcloud photos as a read-only
+external library. Some manual setup steps are required — see `immich/README.md`.
+
 
 ## TODO
 - [x] LLDAP

@@ -9,3 +9,6 @@ cloud/nextcloud/
 auth/lldap/
 auth/lldap-cli/
 
+immich/data/
+immich/cache/
+

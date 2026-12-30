@@ -15,7 +15,7 @@ set_env ()
     # other stack joins), then auth, then the apps, and sec last (CrowdSec
     # reads Traefik and Nextcloud logs, so those must exist first).
     # Folders not listed are processed afterwards in alphabetical order.
-    INSTALL_ORDER="proxy auth cloud ha media sec"
+    INSTALL_ORDER="proxy auth cloud immich ha media sec"
 
     for d in ${INSTALL_ORDER} ; do
         [ -d "${d}" ] || continue
