@@ -16,6 +16,7 @@ services:
       - traefik.http.services.immich.loadbalancer.server.port=2283
     networks:
       - proxy
+      - backend
     depends_on:
       - redis
       - database
@@ -28,6 +29,8 @@ services:
       - model-cache:/cache
     env_file:
       - .env
+    networks:
+      - backend
     restart: unless-stopped
 
   redis:
@@ -35,6 +38,8 @@ services:
     container_name: immich_redis
     healthcheck:
       test: redis-cli ping | grep -q PONG || exit 1
+    networks:
+      - backend
     restart: unless-stopped
 
   database:
@@ -48,11 +53,14 @@ services:
     volumes:
       - ${DB_DATA_LOCATION:-./data/postgres}:/var/lib/postgresql
     shm_size: 128mb
+    networks:
+      - backend
     restart: unless-stopped
 
 networks:
   proxy:
     external: true
+  backend:
 
 volumes:
   model-cache:

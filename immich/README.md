@@ -49,6 +49,10 @@ identity server. This is **not** forward-auth, so the Immich mobile app works.
    - **Auto Register**: on — the first LLDAP login creates the Immich user
    - **Button Text**: e.g. `Login with LLDAP`
    - **Auto Launch**: optional, skips the Immich login page
+   - **Hairpin NAT**: Immich's server exchanges tokens with the issuer URL *server-side*.
+     If your router has no NAT loopback, `https://tinyauth.<domain>` is unreachable from
+     inside your network — use split-horizon DNS (internal record pointing at your
+     reverse proxy) or the login will fail after the redirect.
 6. The **first registered Immich user becomes admin** — make sure your own account is first.
    Keep a local admin account as break-glass in case OIDC is misconfigured.
 
