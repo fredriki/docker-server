@@ -15,3 +15,5 @@ immich/cache/
 immich/ml-model-cache/
 immich/redis/
 
+ha/homeassistant/
+
