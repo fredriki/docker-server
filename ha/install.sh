@@ -73,6 +73,7 @@ if [ -f "$CONFIG" ] && grep -qF "command: /config/lldap-ha-auth.sh" "$CONFIG"; t
 fi
 
 if [ -f "$CONFIG" ] && grep -q "^homeassistant:" "$CONFIG"; then
+    ensure_includes
     echo "WARNING: $CONFIG already has a homeassistant: section." >&2
     echo "Merge the auth_providers block from this script manually, then restart HA." >&2
     exit 1
