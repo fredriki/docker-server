@@ -8,6 +8,34 @@ chmod +x ./homeassistant/data/lldap-ha-auth.sh
 
 CONFIG=./homeassistant/data/configuration.yaml
 
+ensure_includes() {
+    local key file path
+    for key in script scene automation; do
+        file="${key}s.yaml"
+        path="./homeassistant/data/$file"
+        if [ -e "$path" ] && [ ! -f "$path" ]; then
+            echo "ERROR: $path exists but is not a regular file." >&2
+            return 1
+        fi
+    done
+
+    if [ ! -s "$CONFIG" ]; then
+        printf 'default_config:\n' > "$CONFIG"
+    fi
+
+    for key in script scene automation; do
+        file="${key}s.yaml"
+        path="./homeassistant/data/$file"
+        if [ ! -f "$path" ]; then
+            : > "$path"
+            chmod 644 "$path"
+        fi
+        if ! grep -q "^${key}:" "$CONFIG"; then
+            printf '\n%s: !include %s\n' "$key" "$file" >> "$CONFIG"
+        fi
+    done
+}
+
 ensure_proxy_config() {
     if [ -f "$CONFIG" ] && grep -q "^http:" "$CONFIG"; then
         return 0
@@ -39,17 +67,20 @@ ensure_proxy_config() {
 
 if [ -f "$CONFIG" ] && grep -qF "command: /config/lldap-ha-auth.sh" "$CONFIG"; then
     ensure_proxy_config
+    ensure_includes
     echo "LLDAP auth is already configured."
     exit 0
 fi
 
 if [ -f "$CONFIG" ] && grep -q "^homeassistant:" "$CONFIG"; then
+    ensure_includes
     echo "WARNING: $CONFIG already has a homeassistant: section." >&2
     echo "Merge the auth_providers block from this script manually, then restart HA." >&2
     exit 1
 fi
 
 ensure_proxy_config
+ensure_includes
 cat >> "$CONFIG" <<'EOL'
 
 homeassistant:
